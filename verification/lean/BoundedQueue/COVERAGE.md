@@ -26,12 +26,12 @@
 
 ## 실행
 
-`shared-go` 저장소 루트에서 실행한다. Go 명령은 상위 작업 트리 그룹의 `go.work`를 사용한다.
+`shared-go` 저장소 루트에서 실행한다. Go 명령은 스택 `go.work`를 끄고 이 모듈만으로 실행한다.
 
 ```sh
 (cd verification/lean/BoundedQueue && bash /home/kapu/work/iris-stack/tools/lint/verify-tools.sh lake build)
-go test -run '^FuzzBoundedQueueFIFO$' ./pkg/workerpool
-go test -run '^$' -fuzz '^FuzzBoundedQueueFIFO$' -fuzztime=5s -parallel=2 ./pkg/workerpool
+GOWORK=off go test -run '^FuzzBoundedQueueFIFO$' ./pkg/workerpool
+GOWORK=off go test -run '^$' -fuzz '^FuzzBoundedQueueFIFO$' -fuzztime=5s -parallel=2 ./pkg/workerpool
 ```
 
-동기화 커밋: 9d61ad2dd28dacbb44ae93ed7550aa4c917e4f71
+동기화 커밋: 8839a27910d7b3bdcf9940c872e2b9d35ea3d27a
