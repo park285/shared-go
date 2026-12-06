@@ -21,14 +21,113 @@ jobs:
   modules:
     uses: ./.github/workflows/go-modules.yml
 
+  changes:
+    name: changes
+    needs: [modules]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      logging_platforms: ${{ steps.detect.outputs.logging_platforms }}
+      modules: ${{ steps.detect.outputs.modules }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect affected Go modules and logging surfaces
+        id: detect
+        env:
+          ALL_MODULES: ${{ needs.modules.outputs.modules }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          emit_all() {
+            echo "modules=${ALL_MODULES}" >> "$GITHUB_OUTPUT"
+            echo "logging_platforms=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" || "${EVENT_NAME}" == "push" ]]; then
+            emit_all
+          fi
+          base_ref="${PR_BASE}"
+          if [[ -z "${base_ref}" ]]; then
+            base_ref="${PUSH_BEFORE}"
+          fi
+          if [[ -z "${base_ref}" || "${base_ref}" == "0000000000000000000000000000000000000000" ]] || ! git cat-file -e "${base_ref}^{commit}" 2>/dev/null; then
+            emit_all
+          fi
+          mapfile -t changed < <(git diff --name-only "${base_ref}...${HEAD_SHA}")
+          if (( ${#changed[@]} == 0 )); then
+            echo "modules=[]" >> "$GITHUB_OUTPUT"
+            echo "logging_platforms=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          mod_all=false
+          logging_platforms=false
+          declare -A mod_set=()
+
+          for path in "${changed[@]}"; do
+            if [[ "${path}" == *.md || "${path}" == docs/* || "${path}" == .gitignore || "${path}" == LICENSE ]]; then
+              continue
+            fi
+            if [[ "${path}" == .github/workflows/ci.yml || "${path}" == .github/workflows/go-modules.yml ]]; then
+              emit_all
+            fi
+            case "${path}" in
+              core/*)
+                mod_set[core]=1
+                ;;
+              openai/*)
+                mod_set[openai]=1
+                ;;
+              postgres/*)
+                mod_set[postgres]=1
+                ;;
+              sqlite/*)
+                mod_set[sqlite]=1
+                ;;
+              transport/*)
+                mod_set[transport]=1
+                ;;
+              pkg/logging/* | pkg/obsmetrics/* | go.mod | go.sum | scripts/ci/*)
+                mod_all=true
+                logging_platforms=true
+                ;;
+              *)
+                mod_all=true
+                ;;
+            esac
+          done
+
+          if [[ "${mod_all}" == true ]]; then
+            modules_json="${ALL_MODULES}"
+          elif (( ${#mod_set[@]} == 0 )); then
+            modules_json="[]"
+          else
+            modules_json="$(printf '%s\n' "${!mod_set[@]}" | sort | jq -Rnc '[inputs]')"
+          fi
+
+          echo "modules=${modules_json}" >> "$GITHUB_OUTPUT"
+          echo "logging_platforms=${logging_platforms}" >> "$GITHUB_OUTPUT"
+
   module-gate:
-    needs: modules
+    needs: [changes]
+    if: ${{ needs.changes.outputs.modules != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        module: ${{ fromJSON(needs.modules.outputs.modules) }}
+        module: ${{ fromJSON(needs.changes.outputs.modules) }}
     env:
       GO_MODULE_DIR: ${{ matrix.module }}
     steps:
@@ -113,6 +212,8 @@ jobs:
         run: bash scripts/ci/verify-tools.sh scan
 
   logging-platforms:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.logging_platforms == 'true' }}
     runs-on: ${{ matrix.goos == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 10
     strategy:
@@ -160,14 +261,15 @@ jobs:
           run_required ./test-binaries/obsmetrics.test.exe TestWriteLoggingMetricsExportsCurrentCounters TestWriteLoggingMetricsStopsOnExpositionFailure
 
   fast-gate:
-    needs: [module-gate, comment-ban, logging-platforms]
+    needs: [changes, module-gate, comment-ban, logging-platforms]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Require every module, comment ban and logging platform gate
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
           MODULE_GATE_RESULT: ${{ needs.module-gate.result }}
           COMMENT_BAN_RESULT: ${{ needs.comment-ban.result }}
           LOGGING_RESULT: ${{ needs.logging-platforms.result }}
-        run: test "$MODULE_GATE_RESULT" = success && test "$COMMENT_BAN_RESULT" = success && test "$LOGGING_RESULT" = success
+        run: test "$CHANGES_RESULT" = success && test "$COMMENT_BAN_RESULT" = success && (test "$MODULE_GATE_RESULT" = success || test "$MODULE_GATE_RESULT" = skipped) && (test "$LOGGING_RESULT" = success || test "$LOGGING_RESULT" = skipped)
