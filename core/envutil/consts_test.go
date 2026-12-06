@@ -1,7 +1,7 @@
 package envutil
 
 const (
-	testChatbotgoLoadDotenv  = "CHATBOTGO_LOAD_DOTENV"
+	testChatbotrsLoadDotenv  = "CHATBOTRS_LOAD_DOTENV"
 	testDotenvFileName       = ".env"
 	testRequireStaticSecrets = "TWENTYQ_REQUIRE_STATIC_SECRETS"
 	testTwentyqEnvFile       = "TWENTYQ_ENV_FILE"

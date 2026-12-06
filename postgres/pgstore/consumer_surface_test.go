@@ -587,7 +587,7 @@ func TestRetireReturnsTheRowsItClosed(t *testing.T) {
 }
 
 func TestInboxPollDoesNotScanTheBacklog(t *testing.T) {
-	const scope = "chatbotgo"
+	const scope = "chatbotrs"
 
 	pool := newMigratedPool(t)
 	ctx := t.Context()
