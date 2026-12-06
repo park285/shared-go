@@ -18,14 +18,14 @@ const webhookInboxWorker = "webhook_inbox"
 
 func chatbotIdentity() workercontract.Identity {
 	return workercontract.Identity{
-		Service:   "chatbotgo",
+		Service:   "chatbotrs",
 		Role:      "bot",
 		WorkerIDs: []string{"command", "compaction", "draw", "summary", webhookInboxWorker},
 	}
 }
 
 func validProfilePath() string {
-	return filepath.Join("testdata", "stack-worker-contract", "v1", "valid-profile-chatbotgo.json")
+	return filepath.Join("testdata", "stack-worker-contract", "v1", "valid-profile-chatbotrs.json")
 }
 
 func TestFixedDurationRejectsNonfixedAndOutOfRangePolicies(t *testing.T) {
@@ -72,7 +72,7 @@ func TestLoadProfileFileValidatesExactBytesAndIdentity(t *testing.T) {
 		t.Fatalf("Hash = %q, want exact byte hash", loaded.Hash)
 	}
 
-	if loaded.Profile.ProfileID != "chatbotgo-contract-fixture" || len(loaded.Profile.Workers) != 5 {
+	if loaded.Profile.ProfileID != "chatbotrs-contract-fixture" || len(loaded.Profile.Workers) != 5 {
 		t.Fatalf("Profile = %+v", loaded.Profile)
 	}
 }

@@ -206,10 +206,10 @@ func (tc loadDotenvCase) assertFailure(t *testing.T, err error) {
 func TestLoadDotenv(t *testing.T) {
 	tests := []loadDotenvCase{
 		{
-			name: "chatbotgo local opt in",
+			name: "chatbotrs local opt in",
 			opts: DotenvOptions{
-				LocalEnableKey: testChatbotgoLoadDotenv,
-				LocalPathKey:   "CHATBOTGO_DOTENV_PATH",
+				LocalEnableKey: testChatbotrsLoadDotenv,
+				LocalPathKey:   "CHATBOTRS_DOTENV_PATH",
 			},
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
@@ -219,8 +219,8 @@ func TestLoadDotenv(t *testing.T) {
 					t.Fatalf("write local dotenv: %v", err)
 				}
 
-				t.Setenv(testChatbotgoLoadDotenv, "true")
-				t.Setenv("CHATBOTGO_DOTENV_PATH", path)
+				t.Setenv(testChatbotrsLoadDotenv, "true")
+				t.Setenv("CHATBOTRS_DOTENV_PATH", path)
 			},
 			wantKey: "LOCAL_ONLY",
 			wantVal: "debug",
@@ -228,7 +228,7 @@ func TestLoadDotenv(t *testing.T) {
 		{
 			name: "local disabled",
 			opts: DotenvOptions{
-				LocalEnableKey: testChatbotgoLoadDotenv,
+				LocalEnableKey: testChatbotrsLoadDotenv,
 				LocalPaths:     []string{testDotenvFileName},
 			},
 			setup: func(t *testing.T, dir string) {
@@ -238,7 +238,7 @@ func TestLoadDotenv(t *testing.T) {
 					t.Fatalf("write local dotenv: %v", err)
 				}
 
-				t.Setenv(testChatbotgoLoadDotenv, "false")
+				t.Setenv(testChatbotrsLoadDotenv, "false")
 			},
 			wantKey: "DISABLED_LOCAL",
 			wantVal: "",
@@ -293,7 +293,7 @@ func writeDotenvFile(t *testing.T, path, content string, perm os.FileMode) {
 
 func TestLoadDotenvLocalEnableFlag(t *testing.T) {
 	localOpts := DotenvOptions{
-		LocalEnableKey: testChatbotgoLoadDotenv,
+		LocalEnableKey: testChatbotrsLoadDotenv,
 		LocalPaths:     []string{testDotenvFileName},
 	}
 
@@ -305,10 +305,10 @@ func TestLoadDotenvLocalEnableFlag(t *testing.T) {
 				t.Helper()
 
 				writeDotenvFile(t, filepath.Join(dir, testDotenvFileName), "LOCAL_FLAG_INVALID=loaded\n", 0o600)
-				t.Setenv(testChatbotgoLoadDotenv, "enabled")
+				t.Setenv(testChatbotrsLoadDotenv, "enabled")
 			},
 			wantKey:   "LOCAL_FLAG_INVALID",
-			wantErr:   "invalid bool env " + testChatbotgoLoadDotenv,
+			wantErr:   "invalid bool env " + testChatbotrsLoadDotenv,
 			wantErrIs: strconv.ErrSyntax,
 		},
 		{
@@ -318,7 +318,7 @@ func TestLoadDotenvLocalEnableFlag(t *testing.T) {
 				t.Helper()
 
 				writeDotenvFile(t, filepath.Join(dir, testDotenvFileName), "LOCAL_FLAG_ON=loaded\n", 0o600)
-				t.Setenv(testChatbotgoLoadDotenv, " On ")
+				t.Setenv(testChatbotrsLoadDotenv, " On ")
 			},
 			wantKey: "LOCAL_FLAG_ON",
 			wantVal: "loaded",
@@ -330,36 +330,36 @@ func TestLoadDotenvLocalEnableFlag(t *testing.T) {
 				t.Helper()
 
 				writeDotenvFile(t, filepath.Join(dir, testDotenvFileName), "LOCAL_FLAG_BLANK=loaded\n", 0o600)
-				t.Setenv(testChatbotgoLoadDotenv, "   ")
+				t.Setenv(testChatbotrsLoadDotenv, "   ")
 			},
 			wantKey: "LOCAL_FLAG_BLANK",
 			wantVal: "",
 		},
 		{
 			name: "unacceptable value fails before service env file",
-			opts: twentyqServiceOptions(DotenvOptions{LocalEnableKey: testChatbotgoLoadDotenv}),
+			opts: twentyqServiceOptions(DotenvOptions{LocalEnableKey: testChatbotrsLoadDotenv}),
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
 
 				path := filepath.Join(dir, "twentyq.env")
 				writeDotenvFile(t, path, "LOCAL_FLAG_SERVICE_INVALID=loaded\n", 0o600)
 				t.Setenv(testTwentyqEnvFile, path)
-				t.Setenv(testChatbotgoLoadDotenv, "enabled")
+				t.Setenv(testChatbotrsLoadDotenv, "enabled")
 			},
 			wantKey:   "LOCAL_FLAG_SERVICE_INVALID",
-			wantErr:   "invalid bool env " + testChatbotgoLoadDotenv,
+			wantErr:   "invalid bool env " + testChatbotrsLoadDotenv,
 			wantErrIs: strconv.ErrSyntax,
 		},
 		{
 			name: "accepted false keeps service env file",
-			opts: twentyqServiceOptions(DotenvOptions{LocalEnableKey: testChatbotgoLoadDotenv}),
+			opts: twentyqServiceOptions(DotenvOptions{LocalEnableKey: testChatbotrsLoadDotenv}),
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
 
 				path := filepath.Join(dir, "twentyq.env")
 				writeDotenvFile(t, path, "LOCAL_FLAG_SERVICE_OFF=loaded\n", 0o600)
 				t.Setenv(testTwentyqEnvFile, path)
-				t.Setenv(testChatbotgoLoadDotenv, "off")
+				t.Setenv(testChatbotrsLoadDotenv, "off")
 			},
 			wantKey: "LOCAL_FLAG_SERVICE_OFF",
 			wantVal: "loaded",

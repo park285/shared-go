@@ -82,7 +82,7 @@ func TestRegistrySealsOnlyExactWorkerSet(t *testing.T) {
 }
 
 func TestDiagnosticsEnvelopeCanonicalFixtureRoundTrip(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(filepath.Dir(validProfilePath()), "valid-envelope-chatbotgo.json"))
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(validProfilePath()), "valid-envelope-chatbotrs.json"))
 	require.NoError(t, err)
 
 	var envelope workercontract.DiagnosticsEnvelope
@@ -203,7 +203,7 @@ func TestDiagnosticsHandlerReturnsValid503EnvelopeOnStaleSnapshot(t *testing.T) 
 
 	require.NoError(t, jsonv2.Unmarshal(recorder.Body.Bytes(), &envelope, jsonv2.RejectUnknownMembers(true)))
 	require.Equal(t, workercontract.ContractVersion, envelope.ContractVersion)
-	require.Equal(t, "chatbotgo", envelope.Service)
+	require.Equal(t, "chatbotrs", envelope.Service)
 	require.Equal(t, "bot", envelope.Role)
 	require.Greater(t, envelope.ObservedAtEpochMS, sampledAt.UnixMilli())
 	require.Len(t, envelope.Workers, len(chatbotIdentity().WorkerIDs))

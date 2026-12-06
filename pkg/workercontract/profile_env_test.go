@@ -10,12 +10,12 @@ import (
 )
 
 func validProfilePath() string {
-	return filepath.Join("testdata", "stack-worker-contract", "v1", "valid-profile-chatbotgo.json")
+	return filepath.Join("testdata", "stack-worker-contract", "v1", "valid-profile-chatbotrs.json")
 }
 
 func chatbotIdentity() Identity {
 	return Identity{
-		Service:   "chatbotgo",
+		Service:   "chatbotrs",
 		Role:      "bot",
 		WorkerIDs: []string{"command", "compaction", "draw", "summary", "webhook_inbox"},
 	}
@@ -43,7 +43,7 @@ func TestLoadProfileFromEnvLoadsFixtureForCallerIdentity(t *testing.T) {
 		t.Fatalf("LoadProfileFromEnv() error = %v", err)
 	}
 
-	if loaded.Hash == "" || loaded.Profile.Service != "chatbotgo" || loaded.Profile.Role != "bot" {
+	if loaded.Hash == "" || loaded.Profile.Service != "chatbotrs" || loaded.Profile.Role != "bot" {
 		t.Fatalf("loaded profile = service %q role %q hash %q", loaded.Profile.Service, loaded.Profile.Role, loaded.Hash)
 	}
 }
@@ -60,7 +60,7 @@ func TestReleaseProfileObservesDesiredSourceWithoutLoadingIt(t *testing.T) {
 	loaded, err := LoadProfileFromEnv(chatbotIdentity())
 	require.NoError(t, err)
 	require.Equal(t, validProfilePath(), loaded.path)
-	require.Equal(t, "chatbotgo", loaded.Profile.Service)
+	require.Equal(t, "chatbotrs", loaded.Profile.Service)
 
 	now := time.Unix(100, 0)
 	checker := NewProfileFileChecker(loaded, now)

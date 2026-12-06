@@ -4,7 +4,7 @@
 
 **결과:** 기본 설정의 여덟 속성이 모두 통과했다. 같은 키에서는 수락 시각이 역행해도 미정산 행을 추월하지 않는다. 서로 다른 키에서는 단건 claim이 나중에 재예약된 head보다 먼저 도래한 head를 고른다. 임대 만료만으로 현재 토큰이 폐기되지는 않지만, 재획득으로 교체된 토큰으로는 갱신하거나 완료할 수 없다.
 
-nonce 선점은 `insert_nonce.sql`의 조건부 upsert 한 문장이다. 반면 inbox에서는 서버가 같은 토큰으로 여러 키를 확보한 뒤 클라이언트가 그중 일부만 읽고 실패할 수 있다. 반납하기 전에 다른 처리자가 행을 다시 잡거나 기존 처리자가 완료할 수도 있다. `inbox_heads_test.go`와 `inbox_batch_test.go`의 실제 DB 사례를 대체하지 않고 이런 순서의 조합을 TLC로 탐색했다. `chat-bot-go-kakao/internal/storage/webhookinbox/pgstore.go`는 실제로 결과 중 계속 처리할 ID만 보존하며, `twentyq-bot/internal/twentyq/pgstate/webhook_inbox.go`는 단건 claim과 갱신을 이 저장소에 위임한다. 이 검사가 다른 봇의 자체 큐까지 검증하는 것은 아니다.
+nonce 선점은 `insert_nonce.sql`의 조건부 upsert 한 문장이다. 반면 inbox에서는 서버가 같은 토큰으로 여러 키를 확보한 뒤 클라이언트가 그중 일부만 읽고 실패할 수 있다. 반납하기 전에 다른 처리자가 행을 다시 잡거나 기존 처리자가 완료할 수도 있다. `inbox_heads_test.go`와 `inbox_batch_test.go`의 실제 DB 사례를 대체하지 않고 이런 순서의 조합을 TLC로 탐색했다. `chat-bot-rs/internal/storage/webhookinbox/pgstore.go`는 실제로 결과 중 계속 처리할 ID만 보존하며, `twentyq-bot/internal/twentyq/pgstate/webhook_inbox.go`는 단건 claim과 갱신을 이 저장소에 위임한다. 이 검사가 다른 봇의 자체 큐까지 검증하는 것은 아니다.
 
 ## 속성과 위반 시 피해
 
